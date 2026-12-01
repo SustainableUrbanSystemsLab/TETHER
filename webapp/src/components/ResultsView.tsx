@@ -758,17 +758,31 @@ function RankPlot({
     .join(" ");
 
   const best = distances[0]!;
-  const yBest = y(best);
-
-  // The cutoff label hugs its line from above; clamp it into the viewBox and
-  // drop it below the line when it would collide with the top tick label.
-  const cutoffLabelY = y(cutoff) - 3 < 10 ? y(cutoff) + 9 : y(cutoff) - 3;
+  const second = distances.length > 1 ? distances[1]! : null;
 
   // Show up to ~5 y-axis ticks (min, 25%, 50%, 75%, max).
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((t) => dMin + t * dRange);
 
   return (
-    <div className="rounded border border-gray-200 bg-surface p-1">
+    <div className="rounded border border-gray-200 bg-surface p-2">
+      <div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] text-gray-600">
+        <div className="flex items-center gap-3">
+          <span className="inline-flex items-center gap-1 font-medium text-blue-700 dark:text-blue-400">
+            <span className="inline-block h-2 w-2 rounded-full bg-blue-600" />
+            Best: {fmt(best)}
+          </span>
+          {second != null && (
+            <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-400">
+              <span className="inline-block h-2 w-2 rounded-full bg-amber-500" />
+              2nd: {fmt(second)}
+            </span>
+          )}
+        </div>
+        <span className="inline-flex items-center gap-1 font-medium text-red-700 dark:text-red-400">
+          <span className="inline-block w-3 border-t border-dashed border-red-500" />
+          Near-miss cutoff (NNDR={threshold.toFixed(2)})
+        </span>
+      </div>
       <svg
         viewBox={`0 0 ${W} ${H}`}
         className="w-full"
@@ -812,16 +826,6 @@ function RankPlot({
           strokeWidth={1}
           strokeDasharray="4,3"
         />
-        <text
-          x={W - padR}
-          y={cutoffLabelY}
-          fontSize={8}
-          textAnchor="end"
-          fill="var(--chart-cutoff-text)"
-          fontWeight={600}
-        >
-          near-miss cutoff (NNDR={threshold.toFixed(2)})
-        </text>
 
         {/* Connecting curve */}
         <path d={linePath} fill="none" stroke="var(--chart-muted)" strokeWidth={1} />
@@ -844,18 +848,6 @@ function RankPlot({
             </circle>
           );
         })}
-
-        {/* Best-match label — the best dot sits on the bottom edge, so the
-            label goes just above it, clamped inside the plot. */}
-        <text
-          x={x(0) + 6}
-          y={Math.min(yBest + 3, padT + plotH - 2)}
-          fontSize={8}
-          fill="var(--chart-best-text)"
-          fontWeight={600}
-        >
-          best {fmt(best)}
-        </text>
 
         {/* X-axis labels */}
         <text
