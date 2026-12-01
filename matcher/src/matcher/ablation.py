@@ -135,16 +135,17 @@ def variant_metrics(std_rows_1, std_rows_2, threshold, drop_index=None,
 
     res = match_all(targets, refs, threshold=threshold,
                     chunk_size=chunk_size, progress_cb=progress_cb)
-    features_used, _ = winner_observed_stats(targets, refs, res["best_index"])
+    features_used, exact_on_obs = winner_observed_stats(targets, refs, res["best_index"])
 
     n_rows = len(targets)
     matched = res["best_index"] >= 0
-    tiers = {"High": 0, "Medium": 0, "Low": 0, "No match": 0}
+    tiers = {"Exact": 0, "High": 0, "Medium": 0, "Low": 0, "No match": 0}
     for i in range(n_rows):
         tier = confidence_tier(
             not matched[i], False, float(res["nndr"][i]), threshold,
             int(res["repeats"][i]), bool(res["mnn_confirmed"][i]),
             int(res["near_miss"][i]), int(features_used[i]), d,
+            exact_on_observed=bool(exact_on_obs[i]),
         )
         tiers[tier] += 1
 
@@ -160,7 +161,7 @@ def variant_metrics(std_rows_1, std_rows_2, threshold, drop_index=None,
         "mnn_confirmed_pct": (confirmed / n_rows * 100.0) if n_rows else 0.0,
         "no_match": no_match,
         "tiers": tiers,
-        "high_pct": (tiers["High"] / n_rows * 100.0) if n_rows else 0.0,
+        "high_pct": ((tiers["Exact"] + tiers["High"]) / n_rows * 100.0) if n_rows else 0.0,
         "median_nndr": (float(np.median(matched_nndr)) if matched.any() else None),
         "mean_best_distance": (float(matched_dist.mean()) if matched.any() else None),
     }

@@ -45,7 +45,7 @@ def _tiers(res):
 
 def test_fixture_produces_expected_tiers():
     res = coordinate_in_memory(TARGET_CSV, SUPP_CSV)
-    assert _tiers(res) == ["High", "Medium", "Low", "Low"]
+    assert _tiers(res) == ["Exact", "Medium", "Low", "Low"]
 
 
 def test_off_is_identical_to_base_run():

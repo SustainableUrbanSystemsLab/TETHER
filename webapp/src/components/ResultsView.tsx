@@ -2,7 +2,7 @@ import { AcronymTooltip } from "@/components/AcronymTooltip";
 import { Tooltip } from "@/components/Tooltip";
 import { Fragment, useMemo, useState } from "react";
 import { buildResultsZip, triggerDownload } from "@/lib/zip-builder";
-import { tierChipClasses, tierRank, tierSentence } from "@/lib/confidence-text";
+import { tierChipClasses, tierExplanation, tierRank } from "@/lib/confidence-text";
 import { VariableDiagnosticsPanel } from "@/components/VariableDiagnosticsPanel";
 import type { AnswerKeyScore } from "@/lib/demo";
 import {
@@ -109,7 +109,7 @@ export function ResultsView({
         blocked
       );
       setSavedPath(
-        await triggerDownload(blob, `${filenameTimestamp(completedAt)}-matcher_results.zip`)
+        await triggerDownload(blob, `${filenameTimestamp(completedAt)}-TETHER_results.zip`)
       );
     } catch (err) {
       setDownloadError(err instanceof Error ? err.message : String(err));
@@ -172,8 +172,9 @@ export function ResultsView({
     setPage(0);
   }
 
-  const tiers = summary.tiers ?? { High: 0, Medium: 0, Low: 0, "No match": 0 };
-  const highPct = summary.total ? (tiers.High / summary.total) * 100 : 0;
+  const tiers = summary.tiers ?? { Exact: 0, High: 0, Medium: 0, Low: 0, "No match": 0 };
+  const highOrExactCount = (tiers.Exact ?? 0) + (tiers.High ?? 0);
+  const highPct = summary.total ? (highOrExactCount / summary.total) * 100 : 0;
   const zeroOverlapCount = summary.no_match - (summary.rejected ?? 0);
 
   return (
@@ -182,8 +183,8 @@ export function ResultsView({
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         <SummaryCard label="Rows processed" value={summary.total.toString()} tone="blue" />
         <SummaryCard
-          label="High confidence"
-          value={`${tiers.High} (${highPct.toFixed(1)}%)`}
+          label="Exact / High confidence"
+          value={`${highOrExactCount} (${highPct.toFixed(1)}%)`}
           tone={highPct > 80 ? "green" : highPct > 50 ? "amber" : "red"}
         />
         <SummaryCard
@@ -447,7 +448,7 @@ export function ResultsView({
                             </span>
                           </Tooltip>
                         ) : (
-                          <span className="text-green-700">ok</span>
+                          <span className="text-gray-400">None</span>
                         )}
                       </td>
                     </tr>
@@ -955,9 +956,21 @@ function DrilldownPanel({
             features used {detail.features_used}/{features.length}
             {detail.exact_on_observed ? " (exact on all observed)" : ""}
           </p>
-          <p className="mt-1.5 max-w-2xl text-xs leading-relaxed text-gray-700">
-            {tierSentence(detail, features.length, threshold)}
-          </p>
+          {(() => {
+            const { headline, bullets } = tierExplanation(detail, features.length, threshold);
+            return (
+              <div className="mt-1.5 max-w-2xl text-xs leading-relaxed text-gray-700">
+                <p className="font-medium text-gray-800">{headline}</p>
+                {bullets.length > 0 && (
+                  <ul className="mt-0.5 list-disc space-y-0.5 pl-4">
+                    {bullets.map((b, i) => (
+                      <li key={i}>{b}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            );
+          })()}
           {detail.filled_from_match.length > 0 && (
             <p className="mt-1 max-w-2xl text-xs text-gray-500">
               Filled from the matched row (target value was missing):{" "}

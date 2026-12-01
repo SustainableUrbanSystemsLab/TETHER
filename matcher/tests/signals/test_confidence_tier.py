@@ -88,7 +88,7 @@ g2,30,300
     for i, row in enumerate(result["per_target"]):
         assert result["linked_rows"][i][conf_col] == row["confidence"]
         assert result["detail_rows"][i][d_conf_col] == row["confidence"]
-    assert result["per_target"][0]["confidence"] == "High"
+    assert result["per_target"][0]["confidence"] == "Exact"
     assert result["per_target"][1]["confidence"] == "No match"
     tiers = result["summary"]["tiers"]
-    assert tiers["High"] == 1 and tiers["No match"] == 1
+    assert tiers["Exact"] == 1 and tiers["No match"] == 1

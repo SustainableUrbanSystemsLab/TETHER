@@ -530,7 +530,7 @@ def _assemble_prepared(prep, shards, threshold, max_distance=None, min_confidenc
     no_match_count = 0
     rejected_count = 0
     withheld_count = 0
-    tier_counts = {"High": 0, "Medium": 0, "Low": 0, "No match": 0}
+    tier_counts = {"Exact": 0, "High": 0, "Medium": 0, "Low": 0, "No match": 0}
     nndr_sum = 0.0
     best_distance_sum = 0.0
 
@@ -651,6 +651,7 @@ def _assemble_prepared(prep, shards, threshold, max_distance=None, min_confidenc
         tier = confidence_tier(
             False, False, nndr_val, threshold, row_repeats,
             row_confirmed, row_near_miss, row_features_used, n_features,
+            exact_on_observed=row_exact,
         )
         withheld = (min_confidence is not None
                     and tier in _TIERS_WITHHELD[min_confidence])

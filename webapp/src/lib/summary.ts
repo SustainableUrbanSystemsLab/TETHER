@@ -140,6 +140,7 @@ export function buildMatchStatsCsv(output: MatchOutput): string {
     ],
     ["withheld_below_min_confidence", summary.withheld ?? 0],
     ["min_confidence_filter", summary.min_confidence ?? "off"],
+    ["confidence_exact", tiers["Exact"] ?? 0],
     ["confidence_high", tiers["High"] ?? 0],
     ["confidence_medium", tiers["Medium"] ?? 0],
     ["confidence_low", tiers["Low"] ?? 0],

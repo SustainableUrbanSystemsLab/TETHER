@@ -4,7 +4,7 @@
 // them. Geographic identifiers (ZIP, census tract, GEOID, coordinates,
 // address) are HARD-BLOCKED instead — see lib/identifier-guard.ts.
 
-import type { PIIWarning } from "@/types";
+import type { ColumnLink, ParsedDataset, PIIWarning } from "@/types";
 
 const PII_PATTERNS: Array<{ pattern: RegExp; reason: string }> = [
   { pattern: /\bfirst.?name\b/i, reason: "May contain first names" },
@@ -37,4 +37,57 @@ export function detectPII(
   }
 
   return warnings;
+}
+
+/**
+ * Returns a shallow copy of `dataset` with any columns in `dropNames` removed,
+ * plus an index map (old column index -> new column index) for remapping links.
+ */
+export function stripDatasetColumns(
+  dataset: ParsedDataset,
+  dropNames: Set<string>
+): { dataset: ParsedDataset; indexMap: Map<number, number> } {
+  const indexMap = new Map<number, number>();
+  const keepIndices: number[] = [];
+
+  dataset.headers.forEach((h, idx) => {
+    if (!dropNames.has(h)) {
+      indexMap.set(idx, keepIndices.length);
+      keepIndices.push(idx);
+    }
+  });
+
+  if (keepIndices.length === dataset.headers.length) {
+    return { dataset, indexMap };
+  }
+
+  return {
+    dataset: {
+      ...dataset,
+      headers: keepIndices.map((i) => dataset.headers[i]!),
+      rows: dataset.rows.map((row) => keepIndices.map((i) => row[i] ?? "")),
+    },
+    indexMap,
+  };
+}
+
+/** Remap column links after stripping columns from target/supplemental. */
+export function remapLinks(
+  links: ColumnLink[],
+  targetMap: Map<number, number>,
+  suppMap: Map<number, number>
+): ColumnLink[] {
+  const remapped: ColumnLink[] = [];
+  for (const link of links) {
+    const newT = targetMap.get(link.targetIndex);
+    const newS = suppMap.get(link.supplementalIndex);
+    if (newT !== undefined && newS !== undefined) {
+      remapped.push({
+        ...link,
+        targetIndex: newT,
+        supplementalIndex: newS,
+      });
+    }
+  }
+  return remapped;
 }

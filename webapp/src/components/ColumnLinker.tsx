@@ -40,6 +40,10 @@ interface ColumnLinkerProps {
   /** per-column geographic-identifier verdicts (lib/identifier-guard.ts) */
   targetVerdicts: (IdentifierVerdict | null)[];
   suppVerdicts: (IdentifierVerdict | null)[];
+  keepPiiStep1: boolean;
+  keepPiiConfirmed: boolean;
+  onKeepPiiStep1Change: (checked: boolean) => void;
+  onKeepPiiConfirmedChange: (checked: boolean) => void;
   onLinksChange: (links: ColumnLink[]) => void;
 }
 
@@ -50,6 +54,10 @@ export function ColumnLinker({
   piiWarnings,
   targetVerdicts,
   suppVerdicts,
+  keepPiiStep1,
+  keepPiiConfirmed,
+  onKeepPiiStep1Change,
+  onKeepPiiConfirmedChange,
   onLinksChange,
 }: ColumnLinkerProps) {
   const [manualTarget, setManualTarget] = useState<string>("");
@@ -200,20 +208,50 @@ export function ColumnLinker({
 
       {hasPIIWarnings && (
         <div className="rounded-lg border border-amber-200 bg-amber-50 p-4">
-          <p className="text-sm font-medium text-amber-800">
-            Warning: Potential personally identifiable information detected
+          <p className="text-sm font-medium text-amber-900">
+            Warning: Potential personally identifiable information (PII) detected
           </p>
           <ul className="mt-1 space-y-0.5">
             {piiWarnings.map((w) => (
-              <li key={`${w.datasetLabel}-${w.columnName}`} className="text-xs text-amber-700">
+              <li key={`${w.datasetLabel}-${w.columnName}`} className="text-xs text-amber-800">
                 <span className="font-medium">{w.columnName}</span>{" "}
                 ({w.datasetLabel}) — {w.reason}
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-xs text-amber-600">
-            Consider excluding these columns from matching.
+          <p className="mt-2 text-xs text-amber-800">
+            {keepPiiConfirmed
+              ? "Double opt-in confirmed — these columns will be kept in the linked output."
+              : "By default, these columns will be removed from the linked dataset download (your original files are never modified)."}
           </p>
+          <div className="mt-3 space-y-2 border-t border-amber-200 pt-2.5">
+            <label className="flex cursor-pointer items-start gap-2 text-xs text-amber-900">
+              <input
+                type="checkbox"
+                checked={keepPiiStep1}
+                onChange={(e) => {
+                  const next = e.target.checked;
+                  onKeepPiiStep1Change(next);
+                  if (!next) onKeepPiiConfirmedChange(false);
+                }}
+                className="mt-0.5 h-3.5 w-3.5 rounded border-amber-400 text-amber-700 focus:ring-amber-500"
+              />
+              <span>Keep these potential PII columns in the linked dataset</span>
+            </label>
+            {keepPiiStep1 && (
+              <label className="flex cursor-pointer items-start gap-2 pl-5 text-xs font-medium text-red-800">
+                <input
+                  type="checkbox"
+                  checked={keepPiiConfirmed}
+                  onChange={(e) => onKeepPiiConfirmedChange(e.target.checked)}
+                  className="mt-0.5 h-3.5 w-3.5 rounded border-red-400 text-red-700 focus:ring-red-500"
+                />
+                <span>
+                  I confirm I have authorization to retain these PII columns in the linked output
+                </span>
+              </label>
+            )}
+          </div>
         </div>
       )}
 

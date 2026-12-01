@@ -338,6 +338,7 @@ skip_label_row=True):
         tier = confidence_tier(
             False, False, nndr_val, threshold, repeats,
             confirmed, near_miss, row_features_used, n_features,
+            exact_on_observed=row_exact,
         )
         withheld = (min_confidence is not None
                     and tier in _TIERS_WITHHELD[min_confidence])

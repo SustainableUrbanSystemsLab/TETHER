@@ -24,7 +24,7 @@ import {
   WorkAbandoned,
   type PyodideStatus,
 } from "@/lib/matching";
-import { detectPII } from "@/lib/pii-detector";
+import { detectPII, remapLinks, stripDatasetColumns } from "@/lib/pii-detector";
 import { columnVerdicts, guardLinks } from "@/lib/identifier-guard";
 import { StepIndicator } from "@/components/StepIndicator";
 import { AgreementModal } from "@/components/AgreementModal";
@@ -93,6 +93,8 @@ export default function Match() {
   const [supplemental, setSupplemental] = useState<ParsedDataset | null>(null);
   const [links, setLinks] = useState<ColumnLink[]>([]);
   const [piiWarnings, setPiiWarnings] = useState<PIIWarning[]>([]);
+  const [keepPiiStep1, setKeepPiiStep1] = useState(false);
+  const [keepPiiConfirmed, setKeepPiiConfirmed] = useState(false);
   const [matchOutput, setMatchOutput] = useState<MatchOutput | null>(null);
   const [threshold, setThreshold] = useState<number>(DEFAULT_THRESHOLD);
   const [maxDistance, setMaxDistance] = useState<number | null>(null);
@@ -220,6 +222,8 @@ export default function Match() {
       ...detectPII(target.headers, "target"),
       ...detectPII(supplemental.headers, "supplemental"),
     ]);
+    setKeepPiiStep1(false);
+    setKeepPiiConfirmed(false);
     // A restored run already carries its own column selection (including the
     // exclusions that shaped it); re-deriving links here would silently undo
     // them and reproduce a DIFFERENT run. (restore.ts applies the guard.)
@@ -384,12 +388,35 @@ export default function Match() {
     // so the run screen can show core usage while the job is in flight.
     setWorkersUsed(poolSizeFor(target.rows.length, supplemental.rows.length));
 
+    // Drop detected direct-identifier PII columns unless the user completed
+    // the double opt-in to keep them.
+    let runTarget = target;
+    let runSupplemental = supplemental;
+    let runLinks = links;
+    if (piiWarnings.length > 0 && !keepPiiConfirmed) {
+      const targetDrop = new Set(
+        piiWarnings
+          .filter((w) => w.datasetLabel === "target")
+          .map((w) => w.columnName)
+      );
+      const suppDrop = new Set(
+        piiWarnings
+          .filter((w) => w.datasetLabel === "supplemental")
+          .map((w) => w.columnName)
+      );
+      const strippedT = stripDatasetColumns(target, targetDrop);
+      const strippedS = stripDatasetColumns(supplemental, suppDrop);
+      runTarget = strippedT.dataset;
+      runSupplemental = strippedS.dataset;
+      runLinks = remapLinks(links, strippedT.indexMap, strippedS.indexMap);
+    }
+
     const t0 = performance.now();
     try {
       const { output, workersUsed: nWorkers } = await runMatching(
-        target,
-        supplemental,
-        links,
+        runTarget,
+        runSupplemental,
+        runLinks,
         threshold,
         maxDistance,
         minConfidence,
@@ -435,7 +462,7 @@ export default function Match() {
       setRunError(err instanceof Error ? err.message : String(err));
       setStep("link");
     }
-  }, [target, supplemental, links, threshold, maxDistance, minConfidence, demo, startAblation]);
+  }, [target, supplemental, links, piiWarnings, keepPiiConfirmed, threshold, maxDistance, minConfidence, demo, startAblation]);
 
   // "Exclude and adjust" from the variable panel: flip the link's exclude
   // toggle and return to the Link step for review — the user re-runs
@@ -462,6 +489,8 @@ export default function Match() {
     setSupplemental(null);
     setLinks([]);
     setPiiWarnings([]);
+    setKeepPiiStep1(false);
+    setKeepPiiConfirmed(false);
     setMatchOutput(null);
     setThreshold(DEFAULT_THRESHOLD);
     setMaxDistance(null);
@@ -709,6 +738,10 @@ export default function Match() {
                 piiWarnings={piiWarnings}
                 targetVerdicts={targetVerdicts}
                 suppVerdicts={suppVerdicts}
+                keepPiiStep1={keepPiiStep1}
+                keepPiiConfirmed={keepPiiConfirmed}
+                onKeepPiiStep1Change={setKeepPiiStep1}
+                onKeepPiiConfirmedChange={setKeepPiiConfirmed}
                 onLinksChange={updateLinks}
               />
 

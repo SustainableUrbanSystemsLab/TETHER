@@ -5,12 +5,17 @@
 
 import type { PerTargetDetail } from "@/types";
 
-/** One or two sentences a non-statistician can act on. */
-export function tierSentence(
+export interface TierExplanation {
+  headline: string;
+  bullets: string[];
+}
+
+/** Concise headline + bullet points a non-statistician can scan quickly. */
+export function tierExplanation(
   detail: PerTargetDetail,
   nFeatures: number,
   threshold: number
-): string {
+): TierExplanation {
   const {
     confidence,
     no_match,
@@ -24,100 +29,88 @@ export function tierSentence(
     nndr,
   } = detail;
 
-  // Withheld by the minimum-confidence filter: a match WAS found; explain
-  // the withholding first, then the row's actual quality story.
-  const withheldLead = withheld
-    ? "This link was withheld from the linked dataset because its " +
-      `confidence (${confidence}) is below the minimum you set — the ` +
-      "nearest row and its diagnostics are shown here and kept in the " +
-      "detail file. "
-    : "";
-
   if (no_match) {
     if (rejected) {
-      return (
-        "No match reported: the nearest supplemental row was farther than the " +
-        "distance cutoff you set, so it was not assigned. Its diagnostics are " +
-        "shown below for review."
-      );
+      return {
+        headline: "No match reported — nearest row exceeded distance cutoff.",
+        bullets: ["Nearest row diagnostics are shown below for review."],
+      };
     }
-    return (
-      "No match possible: this target row shares no observed matching " +
-      "variables with any supplemental row."
+    return {
+      headline: "No match possible — no shared observed matching variables.",
+      bullets: [],
+    };
+  }
+
+  const bullets: string[] = [];
+
+  if (withheld) {
+    bullets.push(
+      `Withheld from linked dataset (${confidence} is below your minimum); nearest row kept in detail file.`
     );
   }
 
-  const reasons: string[] = [];
+  if (confidence === "Exact") {
+    bullets.push(
+      "Unique exact match on all matching variables; mutual nearest neighbor with no near misses."
+    );
+    return { headline: "Exact match", bullets };
+  }
+
+  if (confidence === "High") {
+    bullets.push(
+      "Clearly closest row, mutual nearest neighbor, all matching variables compared."
+    );
+    if (exact_on_observed) {
+      bullets.push("Exact match on all matching variables.");
+    }
+    return { headline: "High-confidence match", bullets };
+  }
 
   if (repeats > 1) {
-    reasons.push(
-      `${repeats} supplemental rows are exactly tied at the minimum distance, ` +
-        "so the tool matched the first in file order — review the tied rows " +
-        "before trusting this assignment"
+    bullets.push(
+      `${repeats} rows tied at minimum distance (first in file order chosen).`
     );
   }
   if (!mnn_confirmed) {
-    reasons.push(
-      "the matched supplemental row is even closer to a different target row, " +
-        "so this pairing is one-sided and may not be a real correspondence"
+    bullets.push(
+      "One-sided match — supplemental row is closer to a different target."
     );
   }
   if (nndr != null && nndr >= threshold) {
-    reasons.push(
-      "the second-best candidate was almost as close as the chosen match " +
-        `(NNDR ${nndr.toFixed(2)})`
-    );
+    bullets.push(`Close runner-up (NNDR ${nndr.toFixed(2)}).`);
   }
-  if (features_used === 1 && nFeatures > 1) {
-    reasons.push(
-      `only 1 of ${nFeatures} matching variables was available for this pair, ` +
-        "so the match rests on very limited information"
-    );
-  } else if (features_used < nFeatures) {
-    reasons.push(
-      `only ${features_used} of ${nFeatures} matching variables were available ` +
-        "for this pair"
+  if (features_used < nFeatures) {
+    bullets.push(
+      `Only ${features_used} of ${nFeatures} matching variables available.`
     );
   }
   if (near_miss > 0) {
-    reasons.push(
-      `${near_miss} other supplemental row${near_miss === 1 ? " was" : "s were"} ` +
-        "similarly close"
+    bullets.push(
+      `${near_miss.toLocaleString()} other row${near_miss === 1 ? "" : "s"} similarly close.`
+    );
+  }
+  if (exact_on_observed) {
+    bullets.push(
+      features_used < nFeatures
+        ? "Exact match on all available variables."
+        : "Exact match on all matching variables."
     );
   }
 
-  const exactNote = exact_on_observed
-    ? features_used < nFeatures
-      ? " The chosen row agrees exactly on every variable that was available."
-      : " The chosen row agrees exactly on every matching variable."
-    : "";
+  const headline =
+    confidence === "Low"
+      ? "Low-confidence match — review before use"
+      : "Medium-confidence match";
 
-  if (confidence === "High") {
-    return (
-      withheldLead +
-      "High-confidence match: one supplemental row is clearly closest, the " +
-      "pairing holds in both directions, and every matching variable was " +
-      "compared." + exactNote
-    );
-  }
-
-  const label =
-    confidence === "Low" ? "Low-confidence match" : "Medium-confidence match";
-  const tail =
-    confidence === "Low" ? " This match may be incorrect — review it before use." : "";
-  if (reasons.length === 0) {
-    return `${withheldLead}${label}.${exactNote}${tail}`;
-  }
-  const joined =
-    reasons.length === 1
-      ? reasons[0]
-      : reasons.slice(0, -1).join("; ") + "; and " + reasons[reasons.length - 1];
-  return `${withheldLead}${label}: ${joined}.${exactNote}${tail}`;
+  return { headline, bullets };
 }
 
 /** Colors for the tier chip (Tailwind utility classes). */
 export function tierChipClasses(tier: PerTargetDetail["confidence"]): string {
   switch (tier) {
+    case "Exact":
+      return "bg-emerald-100 text-emerald-900 border-emerald-300";
     case "High":
       return "bg-green-100 text-green-800 border-green-200";
     case "Medium":
@@ -132,6 +125,8 @@ export function tierChipClasses(tier: PerTargetDetail["confidence"]): string {
 /** Sort weight: worst first when descending. */
 export function tierRank(tier: PerTargetDetail["confidence"]): number {
   switch (tier) {
+    case "Exact":
+      return 4;
     case "High":
       return 3;
     case "Medium":

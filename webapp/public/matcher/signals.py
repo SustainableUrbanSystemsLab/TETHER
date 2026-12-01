@@ -482,7 +482,8 @@ def build_flags(nndr, near_miss_count, threshold, repeat_count, smd_per_feature,
 
 
 def confidence_tier(no_match, rejected, nndr, threshold, repeat_count,
-                    mnn_confirmed, near_miss_count, features_used, n_features):
+                    mnn_confirmed, near_miss_count, features_used, n_features,
+                    exact_on_observed=False):
     """
     Synthesizes the per-row signals into one plain verdict. Rule table
     (first matching row wins, top to bottom):
@@ -497,13 +498,12 @@ def confidence_tier(no_match, rejected, nndr, threshold, repeat_count,
                    linked feature was missing on either side of the winning
                    pair (features_used < n_features — the missing-data
                    penalty contributed to this distance).
+        Exact    — passes all High criteria AND exact_on_observed is True
+                   (zero distance on every linked feature, unique, MNN
+                   confirmed, no near misses).
         High     — otherwise: unique minimum, MNN confirmed, no near
                    misses, nndr below threshold, all linked features
                    observed on both sides.
-
-    exact_on_observed is deliberately not an input: a full-coverage exact
-    match is already High, and an exact match on 1 of 4 features must stay
-    Low — the presentation layer uses it for explanation, not the verdict.
     """
     if no_match or rejected:
         return "No match"
@@ -512,4 +512,6 @@ def confidence_tier(no_match, rejected, nndr, threshold, repeat_count,
         return "Low"
     if near_miss_count > 0 or features_used < n_features:
         return "Medium"
+    if exact_on_observed:
+        return "Exact"
     return "High"

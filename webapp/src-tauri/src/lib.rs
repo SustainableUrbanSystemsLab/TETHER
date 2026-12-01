@@ -24,7 +24,7 @@ fn sanitize_file_name(requested: &str) -> String {
         .collect();
     let cleaned = cleaned.trim().trim_matches('.').to_string();
     if cleaned.is_empty() {
-        "matcher_results.zip".to_string()
+        "TETHER_results.zip".to_string()
     } else {
         cleaned
     }
@@ -77,7 +77,7 @@ fn save_download(app: AppHandle, request: Request<'_>) -> Result<String, String>
         .headers()
         .get("x-filename")
         .and_then(|v| v.to_str().ok())
-        .unwrap_or("matcher_results.zip");
+        .unwrap_or("TETHER_results.zip");
     let name = sanitize_file_name(requested);
     let dir = download_dir(&app)?;
     std::fs::create_dir_all(&dir).map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
@@ -152,11 +152,11 @@ mod tests {
 
     #[test]
     fn file_names_are_plain_and_safe() {
-        assert_eq!(sanitize_file_name("20260928-1200-matcher_results.zip"), "20260928-1200-matcher_results.zip");
+        assert_eq!(sanitize_file_name("20260928-1200-TETHER_results.zip"), "20260928-1200-TETHER_results.zip");
         assert_eq!(sanitize_file_name("../../etc/passwd"), "passwd");
         assert_eq!(sanitize_file_name("C:\\x\\a:b?.zip"), "a_b_.zip");
-        assert_eq!(sanitize_file_name(".."), "matcher_results.zip");
-        assert_eq!(sanitize_file_name(""), "matcher_results.zip");
+        assert_eq!(sanitize_file_name(".."), "TETHER_results.zip");
+        assert_eq!(sanitize_file_name(""), "TETHER_results.zip");
     }
 
     #[test]

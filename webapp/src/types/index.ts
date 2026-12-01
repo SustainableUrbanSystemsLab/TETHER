@@ -43,7 +43,7 @@ export interface PIIWarning {
   reason: string;
 }
 
-export type ConfidenceTier = "High" | "Medium" | "Low" | "No match";
+export type ConfidenceTier = "Exact" | "High" | "Medium" | "Low" | "No match";
 
 export interface PerTargetDetail {
   target_idx: number;
