@@ -25,48 +25,48 @@ const SCENARIOS = scenariosJson as unknown as ScenarioData[];
 
 const ALGORITHM_STEPS: Array<{ title: string; body: React.ReactNode }> = [
   {
-    title: "Identify shared columns.",
+    title: "Match columns.",
     body: (
       <>
-        Columns with matching names link automatically; link others by hand. Exclude identifiers or unwanted variables from matching while keeping them in the output.
+        Columns with the same name link automatically, and you can pair others manually. You can exclude columns from matching while keeping them in the output.
       </>
     ),
   },
   {
-    title: "Put every variable on the same scale.",
+    title: "Standardize scales.",
     body: (
       <>
-        Variables become z-scores using both files together. This keeps large numeric values, such as dollar amounts, from outweighing smaller values simply because of their scale.
+        Each linked variable is converted to z-scores across both files combined so large-scale values (like income) don&apos;t dominate smaller ones (like percentages).
       </>
     ),
   },
   {
-    title: "Measure similarity.",
+    title: "Compute distances.",
     body: (
       <>
-        The tool measures Euclidean distance from each target row to every supplemental row across your chosen variables. Smaller distances mean more similar rows.
+        TETHER computes the Euclidean distance from each target row to every supplemental row across your linked variables. Smaller distance means a closer match.
       </>
     ),
   },
   {
-    title: "Pick the best match.",
+    title: "Pick the nearest row.",
     body: (
       <>
-        The closest row wins. For an exact tie, the first row in file order is selected and flagged, so repeated runs give the same result.
+        The closest supplemental row is selected. If multiple rows tie at the exact same distance, the first one in file order is chosen and flagged so results are reproducible.
       </>
     ),
   },
   {
-    title: "Report quality signals.",
+    title: "Output diagnostics.",
     body: (
       <>
-        Confidence tier,{" "}
-        <AcronymTooltip label="NNDR" explanation="Nearest Neighbor Distance Ratio: the closest distance divided by the second-closest. Lower values indicate a clearer winner." />
+        Each row includes a confidence tier,{" "}
+        <AcronymTooltip label="NNDR" explanation="Nearest Neighbor Distance Ratio: closest distance divided by second-closest. Lower values mean a clearer winner." />
         ,{" "}
-        <AcronymTooltip label="MNN" explanation="Mutual Nearest Neighbor: the two rows are each other’s closest match." />
-        , near misses, ties, per-feature contribution and{" "}
-        <AcronymTooltip label="SMD" explanation="Standardized Mean Difference: the difference in means relative to their spread. Values closer to zero indicate better dataset balance." />
-        , all explained below.
+        <AcronymTooltip label="MNN" explanation="Mutual Nearest Neighbor: whether the two rows are each other's closest match." />
+        , near-miss count, ties, per-feature contributions, and dataset-level{" "}
+        <AcronymTooltip label="SMD" explanation="Standardized Mean Difference: difference in means divided by spread. Values near 0 mean better balance." />
+        .
       </>
     ),
   },
@@ -82,41 +82,41 @@ const SIGNALS: Array<{
 }> = [
   {
     name: "Confidence tier",
-    question: "How much should you trust this match?",
+    question: "How reliable is this match?",
     Icon: IconTier,
     body: (
       <>
-        <strong>High</strong> indicates a clear, mutual match with complete data. <strong>Medium</strong> and <strong>Low</strong> indicate increasing ambiguity or limited evidence. <strong>No match</strong> means no row was assigned.
+        <strong>Exact</strong> means a unique zero-distance match on all variables. <strong>High</strong> means a clear, mutual match with complete data. <strong>Medium</strong> and <strong>Low</strong> flag missing variables, near misses, ties, or one-sided pairings. <strong>No match</strong> means no row was assigned.
       </>
     ),
   },
   {
     name: "NNDR and near-miss count",
-    question: "How clearly did one row stand out?",
+    question: "How clearly did the winner stand out?",
     Icon: IconNndr,
     body: (
       <>
-        NNDR divides the best distance by the second-best: near 0 means a clear winner; near 1 means ambiguity. Near misses count close alternatives (<a href="https://doi.org/10.1023/B:VISI.0000029664.99615.94" target="_blank" rel="noreferrer" className={LINK}>Lowe 2004</a>).
+        NNDR is the closest distance divided by the second-closest (near 0 = clear winner, near 1 = ambiguous). Near misses count how many other rows fell within the distance-ratio threshold (<a href="https://doi.org/10.1023/B:VISI.0000029664.99615.94" target="_blank" rel="noreferrer" className={LINK}>Lowe 2004</a>).
       </>
     ),
   },
   {
     name: "Mutual Nearest Neighbor (MNN)",
-    question: "Does the match hold in both directions?",
+    question: "Does the match go both ways?",
     Icon: IconMnn,
     body: (
       <>
-        Confirmed means both rows are each other’s nearest neighbor. Otherwise, the supplemental row is closer to another target; review the pairing before using it (<a href="https://doi.org/10.5220/0001787803310340" target="_blank" rel="noreferrer" className={LINK}>Muja &amp; Lowe 2009</a>).
+        Confirmed if both rows are each other&apos;s nearest neighbor. If not, the supplemental row is closer to a different target row, so check the pairing before using it (<a href="https://doi.org/10.5220/0001787803310340" target="_blank" rel="noreferrer" className={LINK}>Muja &amp; Lowe 2009</a>).
       </>
     ),
   },
   {
     name: "Variables used",
-    question: "How many variables went into the match?",
+    question: "How many variables were compared?",
     Icon: IconFeatures,
     body: (
       <>
-        Only values observed in both rows are compared; missing values add a fixed penalty. More shared variables give the match more evidence. Exact observed matches are also marked.
+        Only values present in both rows are compared; missing values add a fixed penalty rather than being imputed.
       </>
     ),
   },
@@ -126,41 +126,41 @@ const SIGNALS: Array<{
         Ties (<code>repeats</code>)
       </>
     ),
-    question: "Did several rows land at exactly the same distance?",
+    question: "Were multiple rows equally close?",
     Icon: IconTies,
     body: (
       <>
-        <code>repeats</code> counts rows at the minimum distance, including the winner. A value of 1 means no tie. Ties select the first row in file order and are flagged.
+        Number of supplemental rows at the minimum distance (1 = no tie). When tied, the first row in file order is selected and flagged.
       </>
     ),
   },
   {
     name: "Per-feature contribution",
-    question: "Which variables made up the distance?",
+    question: "Which variables drove the distance?",
     Icon: IconContribution,
     body: (
       <>
-        Each variable contributes a share of the distance. If one dominates a large distance, check its units or scale. Dominating a small distance is usually unremarkable.
+        Each variable&apos;s share of the total squared distance. If one variable accounts for most of a large distance, check its units or coding.
       </>
     ),
   },
   {
     name: "Standardized Mean Difference (SMD)",
-    question: "Are the two datasets balanced overall?",
+    question: "Are the matched datasets balanced?",
     Icon: IconSmd,
     body: (
       <>
-        SMD measures overall balance for each variable, rather than individual match quality. Absolute values below 0.10 indicate good balance; values at or above 0.25 indicate poor balance (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3472075/" target="_blank" rel="noreferrer" className={LINK}>Austin</a>).
+        Dataset-level balance per variable (not per row). |SMD| &lt; 0.10 is generally well balanced; &ge; 0.25 indicates poor balance (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3472075/" target="_blank" rel="noreferrer" className={LINK}>Austin</a>).
       </>
     ),
   },
   {
-    name: "Plain-English flags",
+    name: "Flags",
     question: "Why was this row flagged?",
     Icon: IconFlags,
     body: (
       <>
-        Flags explain why a match needs review, such as ties, missing values, or a one-sided pairing. Use them alongside the confidence tier to inspect individual rows.
+        Short notes listing specific issues on a row (ties, missing values, high NNDR, or unconfirmed MNN).
       </>
     ),
   },
@@ -197,10 +197,10 @@ export default function About() {
             The matching algorithm
           </h2>
           <p className="mb-3 text-sm text-gray-500">
-            For each row in your target file, the tool finds the most similar
-            row in the supplemental file, using the characteristics you
-            choose — never ZIP codes, census tract IDs or other geographic
-            identifiers, which the tool refuses to use as matching variables.
+            For each row in your target file, TETHER finds the closest row in the
+            supplemental file using your selected variables. Geographic
+            identifiers (ZIP codes, census tract IDs, GEOIDs, coordinates, and
+            addresses) are blocked from matching and stripped from the output.
           </p>
           <ol className="space-y-2">
             {ALGORITHM_STEPS.map((step, i) => {
@@ -227,9 +227,8 @@ export default function About() {
             Preparing your data
           </h2>
           <p className="mb-3 text-sm text-gray-500">
-            Standardization fixes <em>scale</em>, not <em>meaning</em>: the
-            tool cannot tell that two columns with the same name were
-            computed differently. That check is yours.
+            Standardization handles differences in scale, but make sure paired
+            columns use the same definitions and units.
           </p>
           <DataChecklist />
         </section>
@@ -242,10 +241,9 @@ export default function About() {
             Offline options
           </h2>
           <p className="mb-3 text-sm text-gray-500">
-            Nothing here needs a connection except the first visit: the
-            Python runtime, the matching engine and every asset are served by
-            this site itself and cached in your browser. Three ways to run the
-            tool where there is no Internet at all:
+            After the first page load, the Python runtime and matching engine are
+            cached locally in your browser. If you work in an offline or
+            air-gapped environment, you have three options:
           </p>
           <div className="grid gap-3 text-sm text-gray-700 sm:grid-cols-3">
             <div className="rounded-lg border border-gray-200 p-3">
@@ -291,11 +289,10 @@ export default function About() {
                   Installation help
                 </summary>
                 <p className="mt-2 text-[11px] leading-relaxed text-gray-500">
-                  The apps carry no developer certificate yet. macOS blocks
-                  the first launch: click <em>Done</em>, open <em>System
-                  Settings</em> → <em>Privacy &amp; Security</em> and click{" "}
-                  <em>Open Anyway</em>. Or install from Terminal, with no
-                  prompt at all:
+                  These builds are not yet code-signed. On macOS, if the first
+                  launch is blocked, click <em>Done</em>, go to <em>System
+                  Settings</em> → <em>Privacy &amp; Security</em>, and click{" "}
+                  <em>Open Anyway</em>. You can also install via Terminal:
                 </p>
                 <p className="mt-1 text-[11px] leading-relaxed text-gray-700">
                   <code className="break-all">curl -fsSL {REPO_URL}/releases/latest/download/install-macos.sh | sh</code>
@@ -335,9 +332,9 @@ export default function About() {
                 Quality signals
               </span>
               <span className="block text-xs text-gray-500">
-                Start with the confidence tier and the flags. Then look at
-                NNDR, MNN and near misses. Contribution tells you <em>why</em>;
-                SMD tells you about the run as a whole.
+                Check the confidence tier and flags first, then NNDR, MNN, and
+                near misses. Per-feature contribution breaks down row distance;
+                SMD summarizes balance across the full dataset.
               </span>
             </span>
           </summary>
@@ -368,10 +365,9 @@ export default function About() {
                 Scenarios
               </span>
               <span className="block text-xs text-gray-500">
-                Five small example datasets: an exact match, rounding, a
-                scale mismatch, an ambiguous match, and MNN not confirmed.
-                Each shows the matcher&apos;s real numbers and the
-                corresponding math.
+                Five worked examples (exact match, rounding, scale mismatch,
+                ambiguous match, and unconfirmed MNN) showing the actual matcher
+                output and step-by-step math.
               </span>
             </span>
           </summary>
