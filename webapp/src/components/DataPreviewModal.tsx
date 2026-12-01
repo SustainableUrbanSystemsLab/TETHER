@@ -26,11 +26,25 @@ export function DataPreviewModal({
 
   const filteredRows = useMemo(() => {
     if (!missingOnly || highlightColIndex == null) {
-      return rows.map((row, i) => ({ row, csvRow: i + 2 }));
+      return rows.map((row, i) => ({ row, csvRow: i + 2, isContext: false }));
     }
-    return rows
-      .map((row, i) => ({ row, csvRow: i + 2 }))
-      .filter(({ row }) => isMissingCell(row[highlightColIndex]));
+    const missingSet = new Set<number>();
+    const includeSet = new Set<number>();
+    for (let i = 0; i < rows.length; i++) {
+      if (isMissingCell(rows[i]![highlightColIndex])) {
+        missingSet.add(i);
+        if (i > 0) includeSet.add(i - 1);
+        includeSet.add(i);
+        if (i < rows.length - 1) includeSet.add(i + 1);
+      }
+    }
+    return Array.from(includeSet)
+      .sort((a, b) => a - b)
+      .map((i) => ({
+        row: rows[i]!,
+        csvRow: i + 2,
+        isContext: !missingSet.has(i),
+      }));
   }, [rows, missingOnly, highlightColIndex]);
 
   const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize));
@@ -135,33 +149,46 @@ export function DataPreviewModal({
               </tr>
             </thead>
             <tbody>
-              {pageRows.map(({ row, csvRow }) => (
-                <tr key={csvRow} className="odd:bg-surface even:bg-gray-50/60">
-                  <td className="border-r border-gray-100 px-2 py-1 text-gray-400">
-                    {csvRow}
-                  </td>
-                  {headers.map((_, i) => {
-                    const cell = row[i];
-                    const missing = isMissingCell(cell);
-                    const cls =
-                      i === highlightColIndex
-                        ? missing
-                          ? "bg-red-100 text-red-700 font-medium"
-                          : "bg-blue-50/60"
-                        : missing
-                          ? "text-gray-400 italic"
-                          : "text-gray-800";
-                    return (
-                      <td
-                        key={i}
-                        className={`whitespace-nowrap border-r border-gray-100 px-2 py-1 ${cls}`}
-                      >
-                        {missing ? "—" : cell}
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
+              {pageRows.map(({ row, csvRow, isContext }, rowIdx) => {
+                const prevCsvRow = rowIdx > 0 ? pageRows[rowIdx - 1]!.csvRow : null;
+                const hasGap = prevCsvRow != null && csvRow > prevCsvRow + 1;
+                return (
+                  <tr
+                    key={csvRow}
+                    className={`${
+                      isContext
+                        ? "bg-gray-50/70 text-gray-500"
+                        : "odd:bg-surface even:bg-gray-50/60"
+                    } ${hasGap ? "border-t-2 border-gray-300" : ""}`}
+                  >
+                    <td className="border-r border-gray-100 px-2 py-1 text-gray-400">
+                      {csvRow}
+                    </td>
+                    {headers.map((_, i) => {
+                      const cell = row[i];
+                      const missing = isMissingCell(cell);
+                      const cls =
+                        i === highlightColIndex
+                          ? missing
+                            ? "bg-red-100 text-red-700 font-medium"
+                            : "bg-blue-50/60"
+                          : missing
+                            ? "text-gray-400 italic"
+                            : isContext
+                              ? "text-gray-500"
+                              : "text-gray-800";
+                      return (
+                        <td
+                          key={i}
+                          className={`whitespace-nowrap border-r border-gray-100 px-2 py-1 ${cls}`}
+                        >
+                          {missing ? "—" : cell}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                );
+              })}
               {pageRows.length === 0 && (
                 <tr>
                   <td

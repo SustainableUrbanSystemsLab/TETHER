@@ -745,20 +745,23 @@ export default function Match() {
                 onLinksChange={updateLinks}
               />
 
-              <ThresholdControl threshold={threshold} onChange={setThreshold} />
-
-              <MaxDistanceControl value={maxDistance} onChange={setMaxDistance} />
-
-              <MinConfidenceControl
-                value={minConfidence}
-                onChange={setMinConfidence}
-              />
+              <div className="space-y-3">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-500">
+                  Settings
+                </h3>
+                <MinConfidenceControl
+                  value={minConfidence}
+                  onChange={setMinConfidence}
+                />
+              </div>
 
               <details className="rounded-lg border border-gray-200 bg-surface p-4 text-sm text-gray-600">
                 <summary className="cursor-pointer font-medium text-gray-800">
                   Advanced settings
                 </summary>
-                <div className="mt-3">
+                <div className="mt-3 space-y-3">
+                  <ThresholdControl threshold={threshold} onChange={setThreshold} />
+                  <MaxDistanceControl value={maxDistance} onChange={setMaxDistance} />
                   <WorkerControl
                     value={workerOverride}
                     onChange={(n) => {
