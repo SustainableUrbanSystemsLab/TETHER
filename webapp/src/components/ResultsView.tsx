@@ -212,11 +212,10 @@ export function ResultsView({
           label="Processing time"
           value={
             runDurationMs != null
-              ? `${formatDuration(runDurationMs)}${
-                  workersUsed != null
-                    ? ` · ${workersUsed} core${workersUsed === 1 ? "" : "s"}`
-                    : ""
-                }`
+              ? `${formatDuration(runDurationMs)}${workersUsed != null
+                ? ` · ${workersUsed} core${workersUsed === 1 ? "" : "s"}`
+                : ""
+              }`
               : "—"
           }
           tone="gray"
@@ -229,34 +228,34 @@ export function ResultsView({
       {(output.warnings?.length > 0 ||
         summary.no_match > 0 ||
         (summary.withheld ?? 0) > 0) && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-3">
-          <p className="mb-1 text-xs font-semibold text-red-800">
-            Dataset warnings
-          </p>
-          <ul className="list-disc pl-4 text-xs text-red-800">
-            {zeroOverlapCount > 0 && (
-              <li>
-                {zeroOverlapCount} row(s) left unlinked: no shared observed values.
-              </li>
-            )}
-            {(summary.rejected ?? 0) > 0 && (
-              <li>
-                {summary.rejected} row(s) left unlinked: distance exceeds
-                the cutoff ({summary.max_distance?.toFixed(2)} per feature).
-              </li>
-            )}
-            {(summary.withheld ?? 0) > 0 && (
-              <li>
-                {summary.withheld} link(s) withheld: below {summary.min_confidence}
-                {" "}confidence.
-              </li>
-            )}
-            {(output.warnings ?? []).map((w, i) => (
-              <li key={i}>{w}</li>
-            ))}
-          </ul>
-        </div>
-      )}
+          <div className="rounded-lg border border-red-200 bg-red-50 p-3">
+            <p className="mb-1 text-xs font-semibold text-red-800">
+              Dataset warnings
+            </p>
+            <ul className="list-disc pl-4 text-xs text-red-800">
+              {zeroOverlapCount > 0 && (
+                <li>
+                  {zeroOverlapCount} row(s) left unlinked: no shared observed values.
+                </li>
+              )}
+              {(summary.rejected ?? 0) > 0 && (
+                <li>
+                  {summary.rejected} row(s) left unlinked: distance exceeds
+                  the cutoff ({summary.max_distance?.toFixed(2)} per feature).
+                </li>
+              )}
+              {(summary.withheld ?? 0) > 0 && (
+                <li>
+                  {summary.withheld} link(s) withheld: below {summary.min_confidence}
+                  {" "}confidence.
+                </li>
+              )}
+              {(output.warnings ?? []).map((w, i) => (
+                <li key={i}>{w}</li>
+              ))}
+            </ul>
+          </div>
+        )}
 
       {/* Identifier columns the guard kept out of this run (also in run_info.csv) */}
       {blocked.length > 0 && (
@@ -378,13 +377,12 @@ export function ResultsView({
                       onClick={() =>
                         setSelectedIdx(isSelected ? null : row.target_idx)
                       }
-                      className={`cursor-pointer ${
-                        isSelected
-                          ? "bg-blue-50"
-                          : row.flags
-                            ? "bg-amber-50/50 hover:bg-amber-50"
-                            : "hover:bg-gray-50"
-                      }`}
+                      className={`cursor-pointer ${isSelected
+                        ? "bg-blue-50"
+                        : row.flags
+                          ? "bg-amber-50/50 hover:bg-amber-50"
+                          : "hover:bg-gray-50"
+                        }`}
                     >
                       <td className="px-3 py-1.5 font-mono text-xs text-gray-700">
                         <span className="mr-1 inline-block w-3 text-gray-400">
@@ -402,11 +400,10 @@ export function ResultsView({
                         {row.near_miss}
                       </td>
                       <td
-                        className={`px-3 py-1.5 font-mono text-xs ${
-                          row.features_used < feature_names.length
-                            ? "text-amber-800"
-                            : "text-gray-700"
-                        }`}
+                        className={`px-3 py-1.5 font-mono text-xs ${row.features_used < feature_names.length
+                          ? "text-amber-800"
+                          : "text-gray-700"
+                          }`}
                       >
                         {row.features_used}/{feature_names.length}
                       </td>
@@ -679,9 +676,8 @@ function SortableHead({
   return (
     <th
       onClick={onClick}
-      className={`cursor-pointer px-3 py-2 text-left text-xs font-medium uppercase tracking-wider text-gray-500 hover:text-gray-800 ${
-        help ? "underline decoration-dotted underline-offset-2" : ""
-      }`}
+      className={`cursor-pointer px-3 py-2 text-left text-xs font-medium uppercase tracking-wider text-gray-500 hover:text-gray-800 ${help ? "underline decoration-dotted underline-offset-2" : ""
+        }`}
     >
       {help ? <Tooltip text={help}>{content}</Tooltip> : content}
     </th>
